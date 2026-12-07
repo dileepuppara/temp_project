@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StayEase | Hotel Booking</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f7fa;color:#172033}
+header{background:#102b46;color:white;padding:20px 7%;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:bold;color:#54d6b0}
+nav a{color:white;text-decoration:none;margin-left:22px;cursor:pointer}
+.hero{padding:65px 7%;background:linear-gradient(90deg,#102b46dd,#102b4680),url('https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1600') center/cover;color:white}
+.hero h1{font-size:42px;margin-bottom:12px}
+.hero p{margin-bottom:25px}
+.search{background:white;padding:18px;border-radius:12px;display:flex;gap:12px;flex-wrap:wrap;max-width:950px}
+input,select{padding:13px;border:1px solid #ddd;border-radius:7px;min-width:130px;flex:1}
+button{padding:13px 20px;border:0;border-radius:7px;background:#13a982;color:white;cursor:pointer;font-weight:bold}
+button:hover{background:#087e62}
+.container{padding:40px 7%}
+h2{margin-bottom:22px}
+.filters{display:flex;gap:12px;margin-bottom:25px;flex-wrap:wrap}
+.hotels{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
+.card{background:white;border-radius:12px;overflow:hidden;box-shadow:0 3px 15px #00000012}
+.card img{width:100%;height:190px;object-fit:cover}
+.card-body{padding:17px}
+.card h3{margin-bottom:8px}
+.card p{margin:7px 0;color:#667085}
+.price{font-size:20px;color:#0a9b76;font-weight:bold;margin:12px 0}
+.modal{display:none;position:fixed;inset:0;background:#0009;justify-content:center;align-items:center;padding:15px;z-index:10}
+.modal-content{background:white;padding:25px;border-radius:12px;width:100%;max-width:470px;max-height:90vh;overflow:auto}
+.modal-content input,.modal-content select{width:100%;margin:8px 0}
+.close{float:right;background:#e9eef3;color:#222;padding:7px 12px}
+#bookings{display:none}
+.booking-item{background:white;padding:18px;margin:12px 0;border-radius:10px}
+footer{text-align:center;padding:25px;background:#102b46;color:white;margin-top:40px}
+@media(max-width:600px){
+header{padding:18px;flex-wrap:wrap;gap:15px}
+nav a{margin-left:8px;font-size:13px}
+.hero h1{font-size:30px}
+.container{padding:30px 5%}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">StayEase.</div>
+<nav>
+<a onclick="showHome()">Home</a>
+<a onclick="showBookings()">My Bookings</a>
+</nav>
+</header>
+
+<section class="hero" id="hero">
+<h1>Find Your Perfect Stay</h1>
+<p>Discover comfortable hotels at the best prices.</p>
+<div class="search">
+<input id="city" placeholder="Enter city">
+<input type="date" id="checkin">
+<input type="date" id="checkout">
+<select id="guests">
+<option value="1">1 Guest</option>
+<option value="2" selected>2 Guests</option>
+<option value="3">3 Guests</option>
+<option value="4">4 Guests</option>
+</select>
+<button onclick="searchHotels()">Search Hotels</button>
+</div>
+</section>
+
+<main class="container" id="home">
+<h2>Popular Hotels</h2>
+<div class="filters">
+<select id="priceFilter" onchange="searchHotels()">
+<option value="all">All Prices</option>
+<option value="2000">Under ₹2,000</option>
+<option value="4000">Under ₹4,000</option>
+<option value="6000">Under ₹6,000</option>
+</select>
+<select id="ratingFilter" onchange="searchHotels()">
+<option value="0">All Ratings</option>
+<option value="3">3+ Stars</option>
+<option value="4">4+ Stars</option>
+<option value="5">5 Stars</option>
+</select>
+</div>
+<div class="hotels" id="hotelList"></div>
+</main>
+
+<main class="container" id="bookings">
+<h2>My Bookings</h2>
+<div id="bookingList"></div>
+</main>
+
+<div class="modal" id="hotelModal">
+<div class="modal-content">
+<button class="close" onclick="closeModal()">✕</button>
+<h2 id="modalName">Hotel</h2>
+<p id="modalInfo"></p>
+<br>
+<h3>Complete Your Booking</h3>
+<form id="bookingForm">
+<input id="guestName" placeholder="Full Name" required>
+<input id="guestEmail" type="email" placeholder="Email Address" required>
+<input id="guestPhone" type="tel" placeholder="Phone Number" required>
+<label>Check-in</label>
+<input type="date" id="bookIn" required>
+<label>Check-out</label>
+<input type="date" id="bookOut" required>
+<select id="bookGuests">
+<option value="1">1 Guest</option>
+<option value="2">2 Guests</option>
+<option value="3">3 Guests</option>
+<option value="4">4 Guests</option>
+</select>
+<p id="totalPrice" class="price"></p>
+<button type="submit" style="width:100%">Confirm Booking</button>
+</form>
+</div>
+</div>
+
+<div class="modal" id="successModal">
+<div class="modal-content">
+<h2 style="color:#13a982">Booking Confirmed!</h2>
+<p id="confirmation"></p>
+<br>
+<button onclick="closeSuccess()">Continue</button>
+</div>
+</div>
+
+<footer>
+<p>© 2026 StayEase Hotel Booking | Find Your Perfect Stay</p>
+</footer>
+
+<script>
+const hotels=[
+{id:1,name:"Grand Palace Hotel",city:"Hyderabad",rating:5,price:4500,guests:4,image:"https://images.unsplash.com/photo-1566073771259-6a8506099945?w=700",description:"Luxury hotel with swimming pool and premium rooms."},
+{id:2,name:"Sea View Resort",city:"Goa",rating:4,price:3200,guests:4,image:"https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=700",description:"Beautiful beachside resort with amazing views."},
+{id:3,name:"Royal Orchid",city:"Bengaluru",rating:5,price:5200,guests:4,image:"https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=700",description:"Premium hotel with modern facilities."},
+{id:4,name:"City Comfort Inn",city:"Chennai",rating:3,price:1800,guests:2,image:"https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=700",description:"Affordable and comfortable city accommodation."},
+{id:5,name:"Mumbai Grand",city:"Mumbai",rating:4,price:3900,guests:4,image:"https://images.unsplash.com/photo-1582719508461-905c673771fd?w=700",description:"Elegant hotel located near the city centre."},
+{id:6,name:"Delhi Heritage Stay",city:"Delhi",rating:4,price:2800,guests:3,image:"https://images.unsplash.com/photo-1590490360182-c33d57733427?w=700",description:"A relaxing stay with excellent hospitality."}
+];
+
+let selectedHotel=null;
+let bookings=JSON.parse(localStorage.getItem("stayeaseBookings")||"[]");
+
+const today=new Date().toISOString().split("T")[0];
+document.getElementById("checkin").min=today;
+document.getElementById("checkout").min=today;
+
+function renderHotels(list){
+const container=document.getElementById("hotelList");
+container.innerHTML="";
+if(!list.length){
+container.innerHTML="<p>No hotels found. Try another city or filter.</p>";
+return;
+}
+list.forEach(h=>{
+container.innerHTML+=`
+<div class="card">
+<img src="${h.image}" alt="${h.name}">
+<div class="card-body">
+<h3>${h.name}</h3>
+<p>📍 ${h.city}</p>
+<p>⭐ ${"★".repeat(h.rating)} (${h.rating}/5)</p>
+<p>${h.description}</p>
+<div class="price">₹${h.price.toLocaleString("en-IN")} / night</div>
+<button onclick="openHotel(${h.id})">Book Now</button>
+</div></div>`;
+});
+}
+
+function searchHotels(){
+const city=document.getElementById("city").value.trim().toLowerCase();
+const price=document.getElementById("priceFilter").value;
+const rating=Number(document.getElementById("ratingFilter").value);
+const results=hotels.filter(h=>
+(!city||h.city.toLowerCase().includes(city))&&
+(price==="all"||h.price<=Number(price))&&
+h.rating>=rating
+);
+renderHotels(results);
+}
+
+function openHotel(id){
+selectedHotel=hotels.find(h=>h.id===id);
+document.getElementById("modalName").textContent=selectedHotel.name;
+document.getElementById("modalInfo").textContent=selectedHotel.description+" | ₹"+selectedHotel.price+" per night";
+document.getElementById("bookIn").value=document.getElementById("checkin").value;
+document.getElementById("bookOut").value=document.getElementById("checkout").value;
+document.getElementById("bookGuests").value=document.getElementById("guests").value;
+document.getElementById("bookIn").min=today;
+document.getElementById("bookOut").min=today;
+document.getElementById("hotelModal").style.display="flex";
+calculatePrice();
+}
+
+function calculatePrice(){
+if(!selectedHotel)return;
+const start=new Date(document.getElementById("bookIn").value);
+const end=new Date(document.getElementById("bookOut").value);
+const nights=Math.round((end-start)/86400000);
+const guests=Number(document.getElementById("bookGuests").value);
+const price=document.getElementById("totalPrice");
+if(!document.getElementById("bookIn").value||
+!document.getElementById("bookOut").value||nights<=0){
+price.textContent="Select valid check-in and check-out dates";
+return;
+}
+if(guests>selectedHotel.guests){
+price.textContent="Maximum "+selectedHotel.guests+" guests for this hotel";
+return;
+}
+const total=nights*selectedHotel.price;
+price.textContent=`${nights} nights × ₹${selectedHotel.price.toLocaleString("en-IN")} = ₹${total.toLocaleString("en-IN")}`;
+}
+
+["bookIn","bookOut","bookGuests"].forEach(id=>{
+document.getElementById(id).addEventListener("change",()=>{
+const start=document.getElementById("bookIn").value;
+document.getElementById("bookOut").min=start||today;
+calculatePrice();
+});
+});
+
+document.getElementById("bookingForm").addEventListener("submit",function(e){
+e.preventDefault();
+const start=document.getElementById("bookIn").value;
+const end=document.getElementById("bookOut").value;
+const nights=Math.round((new Date(end)-new Date(start))/86400000);
+const guests=Number(document.getElementById("bookGuests").value);
+if(!start||!end||start<today||nights<=0){
+alert("Please select valid booking dates.");
+return;
+}
+if(guests>selectedHotel.guests){
+alert("Guest limit exceeded.");
+return;
+}
+const booking={
+id:"ST"+Date.now(),
+hotel:selectedHotel.name,
+city:selectedHotel.city,
+name:document.getElementById("guestName").value,
+email:document.getElementById("guestEmail").value,
+phone:document.getElementById("guestPhone").value,
+checkin:start,
+checkout:end,
+guests,
+nights,
+total:nights*selectedHotel.price,
+status:"Confirmed"
+};
+bookings.push(booking);
+localStorage.setItem("stayeaseBookings",JSON.stringify(bookings));
+document.getElementById("confirmation").innerHTML=
+`Booking ID: <b>${booking.id}</b><br><br>
+Hotel: ${booking.hotel}<br>
+Guest: ${booking.name}<br>
+Dates: ${start} to ${end}<br>
+Guests: ${guests}<br>
+Total: ₹${booking.total.toLocaleString("en-IN")}`;
+document.getElementById("hotelModal").style.display="none";
+document.getElementById("successModal").style.display="flex";
+this.reset();
+});
+
+function closeModal(){
+document.getElementById("hotelModal").style.display="none";
+}
+function closeSuccess(){
+document.getElementById("successModal").style.display="none";
+showBookings();
+}
+function showHome(){
+document.getElementById("home").style.display="block";
+document.getElementById("hero").style.display="block";
+document.getElementById("bookings").style.display="none";
+}
+function showBookings(){
+document.getElementById("home").style.display="none";
+document.getElementById("hero").style.display="none";
+document.getElementById("bookings").style.display="block";
+const list=document.getElementById("bookingList");
+list.innerHTML="";
+if(!bookings.length){
+list.innerHTML="<p>No bookings yet. Explore hotels to make your first booking.</p>";
+return;
+}
+bookings.slice().reverse().forEach(b=>{
+list.innerHTML+=`
+<div class="booking-item">
+<h3>${b.hotel}</h3>
+<p>Booking ID: ${b.id}</p>
+<p>Guest: ${b.name}</p>
+<p>Dates: ${b.checkin} to ${b.checkout}</p>
+<p>Guests: ${b.guests}</p>
+<p>Total: ₹${b.total.toLocaleString("en-IN")}</p>
+<p>Status: <b>${b.status}</b></p>
+${b.status==="Confirmed"?`<button onclick="cancelBooking('${b.id}')">Cancel Booking</button>`:""}
+</div>`;
+});
+}
+function cancelBooking(id){
+if(!confirm("Are you sure you want to cancel this booking?"))return;
+bookings=bookings.map(b=>b.id===id?{...b,status:"Cancelled"}:b);
+localStorage.setItem("stayeaseBookings",JSON.stringify(bookings));
+showBookings();
+}
+
+renderHotels(hotels);
+</script>
+</body>
+</html>
